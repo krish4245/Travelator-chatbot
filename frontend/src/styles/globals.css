@@ -1,0 +1,96 @@
+:root {
+  --bg-shell: #09090b; /* zinc-950 */
+  --surface-dark: #18181b; /* zinc-900 */
+  --surface-border: #27272a; /* zinc-800 */
+  --surface-hover: #3f3f46; /* zinc-700 */
+  
+  --brand: #34d399; /* Emerald 400 */
+  --brand-glow: rgba(52, 211, 153, 0.25);
+  --brand-border: rgba(52, 211, 153, 0.4);
+  
+  --text-primary: #f4f4f5; /* zinc-100 */
+  --text-muted: #71717a; /* zinc-500 */
+  --text-subtle: #a1a1aa; /* zinc-400 */
+  
+  --font-sans: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Geist Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-shell);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Tactical Glass Surface */
+.cockpit-surface {
+  background: rgba(24, 24, 27, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--surface-border);
+}
+
+.cockpit-surface-hover:hover {
+  background: rgba(39, 39, 42, 0.9);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+/* Spin Animation for Loaders */
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Tactical Pulse Dot */
+.emerald-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--brand);
+  box-shadow: 0 0 10px var(--brand);
+  animation: pulseEmerald 2s infinite ease-in-out;
+}
+
+@keyframes pulseEmerald {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+/* Fade in Animation */
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}

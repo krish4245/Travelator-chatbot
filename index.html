@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TravelMate AI — Your AI-Powered Travel Planner</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Font Awesome -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===== Ambient Background Orbs ===== -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ===== Hero Section ===== -->
+  <header class="hero">
+    <div class="hero-badge"><i class="fa-solid fa-microchip"></i> Powered by Agentic AI</div>
+    <h1 class="hero-title">Travel<span class="highlight">Mate</span> AI</h1>
+    <p class="hero-subtitle">Your AI-Powered Travel Planning Agent</p>
+    <p class="hero-description">
+      Describe your dream trip and let our AI research, plan, and build
+      a complete itinerary — with budget breakdowns and local tips.
+    </p>
+  </header>
+
+  <!-- ===== Query Section ===== -->
+  <main class="container">
+    <section class="query-section glass-card">
+      <form id="planForm" autocomplete="off">
+        <label for="queryInput" class="input-label">
+          <i class="fa-solid fa-paper-plane"></i> Where do you want to go?
+        </label>
+        <div class="input-wrapper">
+          <textarea
+            id="queryInput"
+            rows="3"
+            placeholder="e.g. Plan a 5-day trip to Goa for ₹30,000 including flights, stay, and activities…"
+            required
+          ></textarea>
+        </div>
+
+        <div class="example-chips">
+          <span class="chip-label">Try:</span>
+          <button type="button" class="chip" data-query="Plan a 5-day trip to Goa under ₹30,000">
+            <i class="fa-solid fa-umbrella-beach"></i> 5 days in Goa under ₹30K
+          </button>
+          <button type="button" class="chip" data-query="Plan a weekend getaway to Manali for a couple under ₹15,000">
+            <i class="fa-solid fa-mountain-sun"></i> Weekend getaway to Manali
+          </button>
+          <button type="button" class="chip" data-query="Plan a 7-day trip to Paris for $2000 including museums and food tours">
+            <i class="fa-solid fa-tower-observation"></i> 7 days in Paris for $2000
+          </button>
+          <button type="button" class="chip" data-query="Plan a 4-day family trip to Jaipur under ₹25,000 with kids activities">
+            <i class="fa-solid fa-fort-awesome"></i> 4 days in Jaipur for family
+          </button>
+        </div>
+
+        <button type="submit" id="submitBtn" class="submit-btn">
+          <span class="btn-text"><i class="fa-solid fa-wand-magic-sparkles"></i> Plan My Trip</span>
+          <span class="btn-loader" hidden>
+            <span class="dot-pulse">
+              <span></span><span></span><span></span>
+            </span>
+            Planning…
+          </span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ===== Loading Animation Section ===== -->
+    <section id="loadingSection" class="loading-section" hidden>
+      <div class="loading-card glass-card">
+        <div class="loading-spinner">
+          <div class="spinner-ring"></div>
+          <i class="fa-solid fa-plane loading-plane"></i>
+        </div>
+        <h3 class="loading-title">Planning your perfect trip...</h3>
+        <p class="loading-subtitle" id="loadingStatus">Analyzing your preferences</p>
+      </div>
+    </section>
+
+    <!-- ===== Unified Flashcard Deck ===== -->
+    <section id="flashcardDeckSection" class="flashcard-deck-section" hidden>
+      <div class="section-header">
+        <h2><i class="fa-solid fa-layer-group"></i> Trip Details</h2>
+      </div>
+      <div id="deckContainer" class="flash-cards-container"></div>
+    </section>
+
+    <!-- ===== Error Display ===== -->
+    <section id="errorSection" class="error-section" hidden>
+      <div class="error-card glass-card">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <p id="errorMessage"></p>
+        <button id="retryBtn" class="submit-btn" style="margin-top:1rem;width:auto;padding:.75rem 2rem">
+          <i class="fa-solid fa-rotate-right"></i> Retry
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <p>
+        Built with <span class="footer-accent">Agentic AI</span> &middot;
+        <span class="footer-accent">Google Gemini</span>
+      </p>
+      <p class="footer-sub">TravelMate AI &copy; 2026. Crafted for intelligent travel planning.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
