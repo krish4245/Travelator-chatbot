@@ -10,6 +10,7 @@ import { playKeyClickSound } from '../../lib/sound';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
 import TripRevealPanel from '../TripRevealPanel/TripRevealPanel';
+import { findDestinationKey, buildDynamicTrip } from '../../data/destinationsDB';
 
 const CHIPS = [
   { label: '5 days Tokyo ($2k)', query: 'Plan a 5-day trip to Tokyo for $2000' },
@@ -77,9 +78,24 @@ export default function CommandConsole() {
       gsap.fromTo(inputRef.current, { scale: 0.98 }, { scale: 1, duration: 0.3, ease: EASE.bounce });
     }
 
+    // Instantly try to guess the destination and move the globe BEFORE the API returns
+    const earlyKey = findDestinationKey(userText);
+    if (earlyKey) {
+      const earlyTrip = buildDynamicTrip(earlyKey, 5);
+      if (earlyTrip) {
+        setSelectedDestination({
+          lat: earlyTrip.coords.lat,
+          lng: earlyTrip.coords.lng,
+          name: earlyKey.charAt(0).toUpperCase() + earlyKey.slice(1),
+          country: earlyTrip.country_code
+        });
+      }
+    }
+
     try {
       const trip = await getTripData(userText);
       setTripData(trip);
+      // Update destination accurately once backend returns
       setSelectedDestination({ lat: trip.coords.lat, lng: trip.coords.lng, name: trip.destination.split(',')[0], country: trip.destination });
 
       const summary = buildTripSummary(trip);
