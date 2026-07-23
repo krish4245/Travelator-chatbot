@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { TripData } from '../services/tripService';
 
 export interface Destination {
   lat: number;
@@ -16,32 +17,36 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  payload?: any; // Rich plan payload (itinerary, places, weather, budget)
+  payload?: any;
 }
 
 interface TravelState {
-  // Globe & Map Layering
+  // Globe & Map
   selectedDestination: Destination | null;
   destinations: Destination[];
   flightArcs: Array<{ startLat: number; startLng: number; endLat: number; endLng: number; color?: string }>;
-  
-  // Timeline Scrubber & Filters
+
+  // Timeline
   selectedDay: number;
   activeOverlays: { routes: boolean; spots: boolean; weather: boolean; budget: boolean };
-  
+
   // Agent & Chat
   isLoading: boolean;
   agentSteps: AgentStep[];
   chatMessages: ChatMessage[];
   chatThreads: Array<{ id: string; title: string; messages: ChatMessage[] }>;
   activeThreadId: string | null;
-  
-  // Current Active Plan
+
+  // Trip data (v3)
+  tripData: TripData | null;
   currentPlan: any | null;
-  
+
+  // UI State
+  consoleCollapsed: boolean;
+
   // Search
   searchQuery: string;
-  
+
   // Actions
   setSelectedDestination: (dest: Destination | null) => void;
   setDestinations: (dests: Destination[]) => void;
@@ -57,6 +62,8 @@ interface TravelState {
   setResults: (results: any) => void;
   clearResults: () => void;
   setSearchQuery: (query: string) => void;
+  setTripData: (data: TripData | null) => void;
+  toggleConsole: () => void;
 }
 
 export const useStore = create<TravelState>((set) => ({
@@ -71,12 +78,14 @@ export const useStore = create<TravelState>((set) => ({
     {
       id: 'welcome',
       role: 'assistant',
-      text: "👋 Hello! I'm **TravelMate AI**, your intelligent travel planning agent.\n\nAsk me anything! For example:\n- *'Plan a 5-day trip to Tokyo for $2000'*\n- *'What are the best places for food in Mysore?'*\n- *'Plan a 3-day weekend in Goa'*",
+      text: "👋 I'm **TravelMate AI** — your agentic travel planning cockpit.\n\nTry:\n• *'Plan a 5-day trip to Tokyo for $2000'*\n• *'Weekend getaway in Manali'*\n• *'Goa 3 days'*\n\nOr click a country on the globe to get started.",
     }
   ],
   chatThreads: [],
   activeThreadId: null,
   currentPlan: null,
+  tripData: null,
+  consoleCollapsed: false,
   searchQuery: '',
 
   setSelectedDestination: (dest) => set({ selectedDestination: dest }),
@@ -92,35 +101,33 @@ export const useStore = create<TravelState>((set) => ({
   addChatMessage: (msg) => set((state) => ({ chatMessages: [...state.chatMessages, msg] })),
   deleteThread: (id) => set((state) => ({ chatThreads: state.chatThreads.filter(t => t.id !== id) })),
   startNewChat: () => set({
-    chatMessages: [
-      {
-        id: `welcome-${Date.now()}`,
-        role: 'assistant',
-        text: "Ready for your next adventure! Where would you like to travel? Ask me to plan a trip or tweak an existing itinerary!"
-      }
-    ],
+    chatMessages: [{
+      id: `welcome-${Date.now()}`,
+      role: 'assistant',
+      text: "Ready for your next expedition! Where to, Commander?"
+    }],
     currentPlan: null,
+    tripData: null,
     searchQuery: '',
     flightArcs: [],
-    selectedDay: 1
+    selectedDay: 1,
   }),
   setResults: (results) => set((state) => {
-    // Generate flight arc from origin (New Delhi: 28.6139, 77.2090) to destination
-    const lat = results.weather?.lat || (results.places?.attractions?.[0]?.lat) || 0;
-    const lng = results.weather?.lng || (results.places?.attractions?.[0]?.lng) || 0;
+    const lat = results.weather?.lat || 0;
+    const lng = results.weather?.lng || 0;
     const newArcs = (lat && lng) ? [
-      { startLat: 28.6139, startLng: 77.2090, endLat: lat, endLng: lng, color: ['#00d4ff', '#ff00d4'] }
+      { startLat: 28.6139, startLng: 77.2090, endLat: lat, endLng: lng }
     ] : state.flightArcs;
-
-    return {
-      currentPlan: results,
-      flightArcs: newArcs
-    };
+    return { currentPlan: results, flightArcs: newArcs };
   }),
-  clearResults: () => set({
-    currentPlan: null,
-    flightArcs: [],
-    selectedDay: 1
-  }),
+  clearResults: () => set({ currentPlan: null, tripData: null, flightArcs: [], selectedDay: 1 }),
   setSearchQuery: (query) => set({ searchQuery: query }),
+  setTripData: (data) => set((state) => {
+    const newArcs = data ? [{
+      startLat: 28.6139, startLng: 77.2090,
+      endLat: data.coords.lat, endLng: data.coords.lng,
+    }] : state.flightArcs;
+    return { tripData: data, flightArcs: newArcs };
+  }),
+  toggleConsole: () => set((state) => ({ consoleCollapsed: !state.consoleCollapsed })),
 }));

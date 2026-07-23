@@ -94,3 +94,20 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #34d399;
 }
+
+/* Cursor blink for typing indicator */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Prevent GSAP-dragged panels from selecting text */
+.gsap-dragging * {
+  user-select: none !important;
+}
+
+/* Preserve-3d for boarding pass flip */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
