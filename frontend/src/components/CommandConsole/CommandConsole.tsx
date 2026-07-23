@@ -146,11 +146,10 @@ export default function CommandConsole() {
         bottom: 24,
         left: 280,
         zIndex: 100,
-        width: 460,
-        maxWidth: 'calc(100vw - 320px)',
         display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: '20px',
         userSelect: 'none',
       }}
     >
@@ -164,7 +163,13 @@ export default function CommandConsole() {
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          maxHeight: '80vh',
+          width: 460,
+          height: 480,
+          minWidth: 320,
+          minHeight: 300,
+          maxWidth: '80vw',
+          maxHeight: '85vh',
+          resize: 'both',
         }}
       >
         {/* Drag Handle Header */}
@@ -178,6 +183,7 @@ export default function CommandConsole() {
             alignItems: 'center',
             justifyContent: 'space-between',
             cursor: 'grab',
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -209,8 +215,7 @@ export default function CommandConsole() {
             flexDirection: 'column',
             gap: '10px',
             flex: 1,
-            minHeight: 120,
-            maxHeight: 360,
+            maxHeight: '100%',
           }}
         >
           {/* Welcome chips */}
@@ -256,9 +261,6 @@ export default function CommandConsole() {
 
           <div ref={messagesEndRef} />
         </div>
-
-        {/* Trip Reveal Panel — shown when tripData is available */}
-        {tripData && <TripRevealPanel trip={tripData} />}
 
         {/* Input form */}
         <form
@@ -320,6 +322,9 @@ export default function CommandConsole() {
           </button>
         </form>
       </div>
+      
+      {/* Trip Reveal Panel — shown when tripData is available, rendered outside the console so it sits next to it */}
+      {tripData && <TripRevealPanel trip={tripData} />}
     </div>
   );
 }
