@@ -1,8 +1,7 @@
 // tripService.ts — single data access point for trip data
 // Switches between mock mode and live backend transparently
 
-import { tokyo5d2k } from '../data/mockTrips/tokyo5d2k';
-import { manaliWeekend } from '../data/mockTrips/manaliWeekend';
+import { buildDynamicTrip, findDestinationKey, parseDaysFromQuery } from '../data/destinationsDB';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'; // default true
 
@@ -51,20 +50,18 @@ export interface TripData {
   tips: string[];
 }
 
-const MOCK_TRIPS: Record<string, TripData> = {
-  tokyo: tokyo5d2k as TripData,
-  japan: tokyo5d2k as TripData,
-  manali: manaliWeekend as TripData,
-  himachal: manaliWeekend as TripData,
-};
-
 function matchMockTrip(query: string): TripData | null {
-  const q = query.toLowerCase();
-  for (const [key, trip] of Object.entries(MOCK_TRIPS)) {
-    if (q.includes(key)) return trip;
-  }
-  // Default to Tokyo for any unmatched query in mock mode
-  return tokyo5d2k as TripData;
+  const destKey = findDestinationKey(query) || 'tokyo';
+  const numDays = parseDaysFromQuery(query);
+  const trip = buildDynamicTrip(destKey, numDays);
+  
+  if (!trip) return null;
+  
+  return {
+    ...trip,
+    destination: destKey.charAt(0).toUpperCase() + destKey.slice(1),
+    duration_days: numDays,
+  } as TripData;
 }
 
 export async function getTripData(query: string): Promise<TripData> {
