@@ -348,6 +348,14 @@ function buildTripSummary(trip: any): string {
     });
   });
   if (days > 3) msg += `  …and ${days - 3} more days in the full plan below ↓\n`;
+
+  if (trip.restaurants?.restaurants?.length > 0) {
+    msg += `\n🍽️ **Top Dining Spots:**\n`;
+    trip.restaurants.restaurants.slice(0, 3).forEach((r: any) => {
+      msg += `  • **${r.name}** (${r.cuisine}) - ⭐ ${r.estimated_rating || r.rating + '/5'} [For two: ${r.price_for_two || '$$'}]\n`;
+    });
+  }
+
   msg += `\n💡 Tip: ${trip.tips?.[0] || 'Check the itinerary panel for detailed day-by-day activities.'}`;
   return msg;
 }
