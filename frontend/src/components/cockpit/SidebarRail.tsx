@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Navigation, Compass, UserCheck, Trash2, AlertTriangle } from 'lucide-react';
 import { gsap } from 'gsap';
@@ -157,7 +158,7 @@ export default function SidebarRail() {
       </div>
 
       {/* GSAP Confirmation Modal for Deletion */}
-      {threadToDelete && (
+      {threadToDelete && createPortal(
         <div
           ref={overlayRef}
           style={{
@@ -168,7 +169,7 @@ export default function SidebarRail() {
             height: '100vh',
             backgroundColor: 'rgba(0, 0, 0, 0.7)',
             backdropFilter: 'blur(5px)',
-            zIndex: 1000,
+            zIndex: 9999, // Super high z-index
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -255,7 +256,8 @@ export default function SidebarRail() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
