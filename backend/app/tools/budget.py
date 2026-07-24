@@ -16,17 +16,28 @@ async def calculate_budget(destination: str, days: int, travelers: int = 1, budg
         }
         level = base_costs.get(budget_level.lower(), base_costs["mid"])
         
-        # Get live conversion rate (USD to EUR via Frankfurter as an example of free stack)
+        # Get live conversion rate via Frankfurter
         conversion_rate = 1.0
         currency = "USD"
         try:
-            async with httpx.AsyncClient() as client:
-                res = await client.get("https://api.frankfurter.app/latest?from=USD&to=EUR")
-                if res.status_code == 200:
-                    conversion_rate = res.json()["rates"]["EUR"]
-                    currency = "EUR"
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                # 1. Map to country and get currency code
+                DEST_TO_COUNTRY = {"goa": "india", "manali": "india", "tokyo": "japan", "paris": "france", "dubai": "uae", "bali": "indonesia"}
+                country = DEST_TO_COUNTRY.get(destination.lower(), destination)
+                
+                c_res = await client.get(f"https://restcountries.com/v3.1/name/{country}")
+                if c_res.status_code == 200:
+                    currencies = c_res.json()[0].get("currencies", {})
+                    if currencies:
+                        target_currency = list(currencies.keys())[0]
+                        if target_currency != "USD":
+                            # 2. Get exchange rate
+                            f_res = await client.get(f"https://api.frankfurter.app/latest?from=USD&to={target_currency}")
+                            if f_res.status_code == 200:
+                                conversion_rate = f_res.json()["rates"].get(target_currency, 1.0)
+                                currency = target_currency
         except Exception as e:
-            logger.warning(f"Frankfurter API error: {e}")
+            logger.warning(f"Currency API error: {e}")
 
         # Calculate totals
         hotel_total = level["hotel"] * days * travelers * conversion_rate

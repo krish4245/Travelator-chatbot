@@ -35,8 +35,6 @@ async def lc_search_flights(origin: str, destination: str, travelers: int = 1) -
     """Search for flight options between cities."""
     return await search_flights(origin, destination, travelers)
 
-from app.tools.budget import calculate_budget
-
 @tool
 async def lc_calculate_budget(destination: str, days: int, travelers: int = 1, budget_level: str = 'mid') -> dict:
     """Calculate detailed budget breakdown for the trip."""
@@ -77,8 +75,8 @@ prompt = ChatPromptTemplate.from_messages([
 
 chain = prompt | llm_with_tools
 
-def agent_node(state: AgentState):
-    response = chain.invoke(state)
+async def agent_node(state: AgentState):
+    response = await chain.ainvoke(state)
     return {"messages": [response]}
 
 tool_node = ToolNode(tools)

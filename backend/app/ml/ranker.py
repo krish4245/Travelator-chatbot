@@ -43,7 +43,8 @@ def rank_attractions(attractions: list[dict], user_interests: list[str] = None) 
         rating = att.get("rating", 4.0)
         cost = att.get("avg_cost", 0.0)
         cost_score = max(0.1, 1.0 - (cost / 100.0))
-        popularity = np.random.uniform(30, 95) # Heuristic popularity score
+        # Derive popularity deterministically so results are stable per request
+        popularity = min(95.0, max(30.0, rating * 18.0 + 5.0))
 
         features.append({
             'interest_match': match,

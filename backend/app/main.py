@@ -1,10 +1,15 @@
 import os
-from fastapi import FastAPI, HTTPException
+import re
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Literal
 from sqlalchemy import select
 import logging
+
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 logger = logging.getLogger(__name__)
 from app.db.database import init_db, async_session_maker
@@ -16,11 +21,14 @@ from app.tools.restaurants import search_restaurants
 from app.tools.flights import search_flights
 from app.tools.budget import calculate_budget
 
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(title="TravelMate AI v2")
+app.state.limiter = limiter
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173", "http://localhost:5174", "https://your-deployed-frontend.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -72,18 +80,20 @@ async def geocode(request: GeocodeRequest):
             "country": country
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"Geocode error: {e}")
+        raise HTTPException(status_code=500, detail="Could not resolve that location.")
 
 class PlanRequest(BaseModel):
     query: str
-    destination: str
-    days: int
-    budget_level: str
-    travelers: int
-    interests: list[str]
+    destination: str = ""
+    days: int = Field(gt=0, le=30, default=3)
+    budget_level: Literal["budget", "mid", "luxury"] = "mid"
+    travelers: int = Field(gt=0, le=20, default=1)
+    interests: list[str] = []
 
 @app.post("/api/plan")
-async def plan_trip(req: PlanRequest):
+@limiter.limit("10/minute")
+async def plan_trip(req: PlanRequest, request: Request):
     async with async_session_maker() as session:
         result = await session.execute(
             select(Destination).where(Destination.name.ilike(req.destination))
@@ -128,9 +138,9 @@ def extract_clean_destination(raw_text: str) -> str:
     return cleaned if len(cleaned) > 1 else raw_text
 
 @app.post("/api/plan-stream")
-async def plan_stream(req: PlanRequest):
+@limiter.limit("10/minute")
+async def plan_stream(req: PlanRequest, request: Request):
     from app.agent.graph import app_graph
-    import re
     
     raw_query = req.query.lower().strip()
     
