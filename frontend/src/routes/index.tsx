@@ -7,6 +7,7 @@ import PhotoCanvas from '../components/PhotoCanvas/PhotoCanvas';
 import { useStore } from '../store/useStore';
 import { fetchDestinations } from '../lib/api';
 import '../animations/gsapConfig'; // Register GSAP plugins on boot
+import StarsBackground from '../components/StarsBackground';
 
 export default function CockpitIndexRoute() {
   const { setDestinations } = useStore();
@@ -44,6 +45,8 @@ export default function CockpitIndexRoute() {
 
       {/* 2. Main Stage — everything stacks here */}
       <div style={{ flex: 1, height: '100%', position: 'relative', overflow: 'hidden' }}>
+
+        <StarsBackground pointerEvents={false} speed={25} factor={0.08} />
 
         {/* Layer 1: 3D Globe (base) */}
         <GlobeStage />
