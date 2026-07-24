@@ -123,13 +123,13 @@ export default function GlobeStage() {
   };
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', background: '#09090b' }}>
+    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
       {/* 3D REAL-TIME SATELLITE GLOBE */}
       <Globe
         ref={globeEl}
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-night.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
-        backgroundColor="rgba(9, 9, 11, 1)"
+        backgroundColor="rgba(0, 0, 0, 0)"
         showAtmosphere={true}
         atmosphereColor="#34d399"
         atmosphereAltitude={0.16}

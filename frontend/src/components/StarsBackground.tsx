@@ -1,20 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 
-interface StarsBackgroundProps extends React.HTMLAttributes<HTMLDivElement> {
-  factor?: number;
-  speed?: number;
-  starColor?: string;
+interface StarsBgProps extends React.HTMLAttributes<HTMLDivElement> {
   pointerEvents?: boolean;
 }
 
-export default function StarsBackground({
-  factor = 0.05,
-  speed = 50,
-  starColor = '#ffffff',
-  pointerEvents = true,
-  style,
-  ...props
-}: StarsBackgroundProps) {
+interface Star {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
+  alphaDir: number;  // twinkle direction
+  twinkleSpeed: number;
+  layer: number; // 0=far, 1=mid, 2=near
+}
+
+export default function StarsBackground({ pointerEvents = false, style, ...props }: StarsBgProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -23,82 +23,109 @@ export default function StarsBackground({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
-    let stars: { x: number; y: number; radius: number; vx: number; vy: number; alpha: number }[] = [];
-    let width = 0;
-    let height = 0;
+    let animId: number;
+    let stars: Star[] = [];
+    let w = 0, h = 0;
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-      initStars();
+      w = canvas.offsetWidth;
+      h = canvas.offsetHeight;
+      canvas.width = w;
+      canvas.height = h;
+      buildStars();
     };
 
-    const initStars = () => {
+    const buildStars = () => {
       stars = [];
-      const numStars = Math.floor((width * height) * factor * 0.003);
-      for (let i = 0; i < numStars; i++) {
-        stars.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          radius: Math.random() * 1.2 + 0.3,
-          vx: (Math.random() - 0.5) * speed * 0.005,
-          vy: (Math.random() - 0.5) * speed * 0.005,
-          alpha: Math.random() * 0.8 + 0.2
-        });
+      // Layer breakdown: lots of tiny far stars, fewer big bright ones
+      const counts = [Math.floor(w * h / 1200), Math.floor(w * h / 4000), Math.floor(w * h / 9000)];
+      const radii   = [[0.2, 0.7], [0.6, 1.1], [0.9, 1.8]];
+      const alphas  = [[0.2, 0.55], [0.4, 0.75], [0.6, 1.0]];
+
+      for (let layer = 0; layer < 3; layer++) {
+        for (let i = 0; i < counts[layer]; i++) {
+          const [rMin, rMax] = radii[layer];
+          const [aMin, aMax] = alphas[layer];
+          const alpha = aMin + Math.random() * (aMax - aMin);
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            radius: rMin + Math.random() * (rMax - rMin),
+            alpha,
+            alphaDir: Math.random() > 0.5 ? 1 : -1,
+            twinkleSpeed: 0.003 + Math.random() * 0.009,
+            layer,
+          });
+        }
       }
     };
 
     const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-      
-      stars.forEach((star) => {
+      ctx.clearRect(0, 0, w, h);
+
+      // Deep-space gradient: very dark at center, slightly lighter edges (like Google Earth)
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
+      grad.addColorStop(0, 'rgba(4, 4, 10, 0)');
+      grad.addColorStop(1, 'rgba(2, 2, 6, 0.3)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      for (const star of stars) {
+        // Twinkle
+        star.alpha += star.alphaDir * star.twinkleSpeed;
+        const [aMin, aMax] = [[0.15, 0.55], [0.35, 0.75], [0.5, 1.0]][star.layer];
+        if (star.alpha >= aMax) { star.alpha = aMax; star.alphaDir = -1; }
+        if (star.alpha <= aMin) { star.alpha = aMin; star.alphaDir = 1; }
+
+        // Draw star — slightly blue-white like real stars
         ctx.beginPath();
-        ctx.fillStyle = `${starColor}${Math.floor(star.alpha * 255).toString(16).padStart(2, '0')}`;
+        const hue = 200 + Math.random() * 60; // slight color drift per frame for ultra-realism
+        ctx.fillStyle = `hsla(${hue}, 20%, 98%, ${star.alpha})`;
         ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        star.x += star.vx;
-        star.y += star.vy;
+        // Add a soft glow for the brightest near-layer stars
+        if (star.layer === 2 && star.alpha > 0.75) {
+          ctx.beginPath();
+          const glow = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, star.radius * 4);
+          glow.addColorStop(0, `rgba(180, 220, 255, ${star.alpha * 0.35})`);
+          glow.addColorStop(1, `rgba(180, 220, 255, 0)`);
+          ctx.fillStyle = glow;
+          ctx.arc(star.x, star.y, star.radius * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-        // Wrap around smoothly
-        if (star.x < 0) star.x = width;
-        if (star.x > width) star.x = 0;
-        if (star.y < 0) star.y = height;
-        if (star.y > height) star.y = 0;
-      });
-
-      animationFrameId = requestAnimationFrame(draw);
+      animId = requestAnimationFrame(draw);
     };
 
-    window.addEventListener('resize', resize);
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(canvas.parentElement!);
     resize();
     draw();
 
     return () => {
-      window.removeEventListener('resize', resize);
-      cancelAnimationFrame(animationFrameId);
+      ro.disconnect();
+      cancelAnimationFrame(animId);
     };
-  }, [factor, speed, starColor]);
+  }, []);
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        pointerEvents: pointerEvents ? 'auto' : 'none',
+        inset: 0,
         zIndex: 0,
-        background: 'transparent',
-        ...style
+        pointerEvents: pointerEvents ? 'auto' : 'none',
+        background: '#04040a', // near-black deep space base
+        ...style,
       }}
       {...props}
     >
-      <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+      <canvas
+        ref={canvasRef}
+        style={{ width: '100%', height: '100%', display: 'block' }}
+      />
     </div>
   );
 }

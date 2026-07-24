@@ -46,7 +46,7 @@ export default function CockpitIndexRoute() {
       {/* 2. Main Stage — everything stacks here */}
       <div style={{ flex: 1, height: '100%', position: 'relative', overflow: 'hidden' }}>
 
-        <StarsBackground pointerEvents={false} speed={25} factor={0.08} />
+        <StarsBackground pointerEvents={false} />
 
         {/* Layer 1: 3D Globe (base) */}
         <GlobeStage />
