@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { TripData } from '../services/tripService';
+import { supabase } from '../lib/supabase';
 
 export interface Destination {
   lat: number;
@@ -58,8 +59,10 @@ interface TravelState {
   addStep: (step: AgentStep) => void;
   clearSteps: () => void;
   addChatMessage: (msg: ChatMessage) => void;
-  deleteThread: (id: string) => void;
-  startNewChat: () => void;
+  deleteThread: (id: string) => Promise<void>;
+  loadThread: (id: string) => void;
+  startNewChat: () => Promise<void>;
+  fetchChats: () => Promise<void>;
   setResults: (results: any) => void;
   clearResults: () => void;
   setSearchQuery: (query: string) => void;
@@ -69,7 +72,7 @@ interface TravelState {
 
 export const useStore = create<TravelState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       selectedDestination: null,
       destinations: [],
       flightArcs: [],
@@ -102,19 +105,115 @@ export const useStore = create<TravelState>()(
       addStep: (step) => set((state) => ({ agentSteps: [...state.agentSteps, step] })),
       clearSteps: () => set({ agentSteps: [] }),
       addChatMessage: (msg) => set((state) => ({ chatMessages: [...state.chatMessages, msg] })),
-      deleteThread: (id) => set((state) => ({ chatThreads: state.chatThreads.filter(t => t.id !== id) })),
-      startNewChat: () => set({
-        chatMessages: [{
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          text: "Ready for your next expedition! Where to, Commander?"
-        }],
-        currentPlan: null,
-        tripData: null,
-        searchQuery: '',
-        flightArcs: [],
-        selectedDay: 1,
-      }),
+      
+      fetchChats: async () => {
+        const { data, error } = await supabase
+          .from('chats')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(10);
+        if (!error && data) {
+          set({ chatThreads: data });
+        }
+      },
+
+      deleteThread: async (id) => {
+        set((state) => {
+          const newThreads = state.chatThreads.filter(t => t.id !== id);
+          if (state.activeThreadId === id) {
+            return {
+              chatThreads: newThreads,
+              chatMessages: [{ id: `welcome-${Date.now()}`, role: 'assistant', text: "Ready for your next expedition! Where to, Commander?" }],
+              currentPlan: null, tripData: null, flightArcs: [], activeThreadId: null
+            };
+          }
+          return { chatThreads: newThreads };
+        });
+        await supabase.from('chats').delete().eq('id', id);
+      },
+
+      loadThread: (id: string) => {
+        // Just load locally for now, since we sync at startNewChat
+        set((state) => {
+          const thread = state.chatThreads.find(t => t.id === id);
+          if (!thread) return {};
+          return {
+            activeThreadId: id,
+            chatMessages: thread.messages,
+            tripData: null,
+            currentPlan: null,
+            flightArcs: [],
+          };
+        });
+      },
+
+      startNewChat: async () => {
+        const state = get();
+        const hasUserMessages = state.chatMessages.some(m => m.role === 'user');
+        
+        if (hasUserMessages) {
+          const currentId = state.activeThreadId || crypto.randomUUID();
+          const title = state.tripData?.destination || state.chatMessages.find(m => m.role === 'user')?.text || 'New Expedition';
+          
+          const newThread = {
+            id: currentId,
+            title,
+            messages: state.chatMessages
+          };
+
+          // Update local state first for immediate UI feedback
+          set((s) => {
+            const newThreads = s.chatThreads.filter(t => t.id !== currentId);
+            newThreads.unshift(newThread);
+            // Cap local UI at 10 to match DB
+            if (newThreads.length > 10) newThreads.pop();
+            return {
+              chatThreads: newThreads,
+              activeThreadId: null,
+              chatMessages: [{
+                id: `welcome-${Date.now()}`,
+                role: 'assistant',
+                text: "Ready for your next expedition! Where to, Commander?"
+              }],
+              currentPlan: null,
+              tripData: null,
+              searchQuery: '',
+              flightArcs: [],
+              selectedDay: 1,
+            };
+          });
+
+          // Upsert to Supabase
+          await supabase.from('chats').upsert(newThread);
+
+          // Delete oldest if we exceed 10
+          const { data: countData } = await supabase.from('chats').select('id', { count: 'exact' });
+          if (countData && countData.length > 10) {
+            const { data: oldest } = await supabase
+              .from('chats')
+              .select('id')
+              .order('created_at', { ascending: true })
+              .limit(countData.length - 10);
+            
+            if (oldest && oldest.length > 0) {
+              const idsToDelete = oldest.map(o => o.id);
+              await supabase.from('chats').delete().in('id', idsToDelete);
+            }
+          }
+        } else {
+          // Just reset if no user messages
+          set({
+            activeThreadId: null,
+            chatMessages: [{
+              id: `welcome-${Date.now()}`,
+              role: 'assistant',
+              text: "Ready for your next expedition! Where to, Commander?"
+            }],
+            currentPlan: null, tripData: null, searchQuery: '', flightArcs: [], selectedDay: 1,
+          });
+        }
+      },
+      
       setResults: (results) => set((state) => {
         const lat = results.weather?.lat || 0;
         const lng = results.weather?.lng || 0;
@@ -138,7 +237,7 @@ export const useStore = create<TravelState>()(
       name: 'travelmate-storage', // key in localStorage
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        // Only persist these keys
+        // Only persist these keys (removed chatThreads & activeThreadId)
         chatMessages: state.chatMessages,
         tripData: state.tripData,
         consoleCollapsed: state.consoleCollapsed,

@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, MessageSquare, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useStore } from '../store/useStore';
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
-  const { chatThreads, deleteThread, startNewChat } = useStore();
+  const { chatThreads, deleteThread, loadThread, startNewChat, activeThreadId, fetchChats } = useStore();
+
+  useEffect(() => {
+    fetchChats();
+  }, [fetchChats]);
 
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, height: '100vh', zIndex: 120, display: 'flex' }}>
@@ -73,21 +77,22 @@ export default function Sidebar() {
             chatThreads.map((thread) => (
               <div
                 key={thread.id}
+                onClick={() => loadThread(thread.id)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '10px 12px',
                   borderRadius: '10px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  background: activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                  border: `1px solid ${activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
                   transition: 'all 0.2s ease',
                   cursor: 'pointer'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, overflow: 'hidden' }}>
-                  <MessageSquare size={16} color="#00d4ff" style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: '13px', color: '#fff', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <MessageSquare size={16} color={activeThreadId === thread.id ? "#00d4ff" : "#a1a1aa"} style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: '13px', color: activeThreadId === thread.id ? '#fff' : '#e4e4e7', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {thread.title}
                   </span>
                 </div>

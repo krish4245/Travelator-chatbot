@@ -4,11 +4,16 @@ import { gsap, EASE } from '../../animations/gsapConfig';
 import type { TripData } from '../../services/tripService';
 import BoardingPassFlip from '../FlightTimeline/BoardingPassFlip';
 import BudgetDonut from '../BudgetChart/BudgetDonut';
-import { MapPin, Star, PlaneTakeoff, Info } from 'lucide-react';
+import GalleryGrid from '../PhotoCanvas/GalleryGrid';
+import { MapPin, Star, PlaneTakeoff, Info, Camera } from 'lucide-react';
 
 interface TripRevealPanelProps {
   trip: TripData;
 }
+
+const formatCurrency = (usd: number) => {
+  return `$${usd.toLocaleString()} (₹${(usd * 83).toLocaleString()})`;
+};
 
 export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -39,7 +44,7 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
       ref={panelRef}
       className="cockpit-surface"
       style={{
-        width: 380,
+        width: 400,
         height: 480, // Same initial height as the console
         maxHeight: '85vh',
         borderRadius: 14,
@@ -54,7 +59,7 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
       }}
     >
       {/* Polaroid Image Header */}
-      <div style={{ position: 'relative', width: '100%', height: 200, flexShrink: 0 }}>
+      <div style={{ position: 'relative', width: '100%', height: 220, flexShrink: 0 }}>
         <img 
           src={trip.hero_image} 
           alt={trip.destination} 
@@ -63,12 +68,12 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
         <div style={{
           position: 'absolute', bottom: 0, left: 0, right: 0,
           background: 'linear-gradient(to top, #111113 0%, transparent 100%)',
-          height: 80,
+          height: 90,
         }} />
         <div style={{
           position: 'absolute', bottom: 16, left: 16, right: 16,
         }}>
-          <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
+          <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
             {trip.destination.toUpperCase()}
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
@@ -76,7 +81,7 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
               {trip.duration_days} DAYS
             </span>
             <span style={{ fontSize: '11px', color: '#a1a1aa', fontFamily: 'Geist Mono, monospace' }}>
-              ${trip.budget_usd.toLocaleString()}
+              {formatCurrency(trip.budget_usd)}
             </span>
           </div>
         </div>
@@ -84,6 +89,17 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
 
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         
+        {/* Gallery */}
+        {trip.gallery && trip.gallery.length > 0 && (
+          <div className="polaroid-item">
+             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+              <Camera size={14} color="#71717a" />
+              <div style={{ fontFamily: 'Geist Mono, monospace', fontSize: '10px', color: '#71717a', fontWeight: 600 }}>PHOTO RECONNAISSANCE</div>
+            </div>
+            <GalleryGrid images={trip.gallery.slice(0, 4)} visible={true} />
+          </div>
+        )}
+
         {/* Hotel */}
         <div className="polaroid-item" style={{ background: '#18181b', borderRadius: '8px', padding: '12px', border: '1px solid #27272a' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -92,7 +108,7 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
               <div style={{ fontSize: '14px', fontWeight: 600, color: '#f4f4f5' }}>{trip.hotel.name}</div>
               <div style={{ fontSize: '12px', color: '#a1a1aa', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                 <MapPin size={12} color="#34d399" />
-                {trip.hotel.area}
+                {trip.hotel.area} · {formatCurrency(trip.hotel.price_per_night)}/nt
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#27272a', padding: '4px 6px', borderRadius: '4px' }}>
@@ -146,8 +162,13 @@ export default function TripRevealPanel({ trip }: TripRevealPanelProps) {
                   <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                     <span style={{ fontFamily: 'Geist Mono, monospace', fontSize: '10px', color: '#71717a', width: '36px', flexShrink: 0, paddingTop: '2px' }}>{act.time}</span>
                     <span style={{ fontSize: '14px', flexShrink: 0 }}>{act.icon}</span>
-                    <div>
-                      <div style={{ fontSize: '13px', color: '#e4e4e7' }}>{act.name}</div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: '13px', color: '#e4e4e7', display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{act.name}</span>
+                        <span style={{ fontSize: '11px', color: act.cost > 0 ? '#a1a1aa' : '#34d399', fontFamily: 'Geist Mono, monospace', marginLeft: '8px' }}>
+                           {act.cost > 0 ? formatCurrency(act.cost) : 'FREE'}
+                        </span>
+                      </div>
                       <div style={{ fontSize: '11px', color: '#71717a', marginTop: '2px', lineHeight: 1.4 }}>{act.description}</div>
                     </div>
                   </div>

@@ -18,10 +18,11 @@ export default function PlaneMotionPath({
   animate = true,
 }: PlaneMotionPathProps) {
   const planeRef = useRef<SVGTextElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
   const pathId = useId().replace(/:/g, '');
 
   useEffect(() => {
-    if (!planeRef.current || !animate) return;
+    if (!planeRef.current || !pathRef.current || !animate) return;
 
     gsap.fromTo(
       planeRef.current,
@@ -29,8 +30,8 @@ export default function PlaneMotionPath({
       {
         opacity: 1,
         motionPath: {
-          path: `#${pathId}`,
-          align: `#${pathId}`,
+          path: pathRef.current,
+          align: pathRef.current,
           autoRotate: true,
           alignOrigin: [0.5, 0.5],
         },
@@ -47,6 +48,7 @@ export default function PlaneMotionPath({
       <svg viewBox="0 0 300 80" width="100%" height="80" style={{ overflow: 'visible' }}>
         {/* Dotted path */}
         <path
+          ref={pathRef}
           id={pathId}
           d="M 20 60 Q 150 10 280 60"
           fill="none"

@@ -83,10 +83,13 @@ export default function BudgetDonut({ breakdown, visible }: BudgetDonutProps) {
           )
         ))}
         {/* Center label */}
-        <text x={cx} y={cy - 5} textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="700" fontFamily="Geist Mono, monospace">
+        <text x={cx} y={cy - 8} textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="700" fontFamily="Geist Mono, monospace">
           ${total.toLocaleString()}
         </text>
-        <text x={cx} y={cy + 10} textAnchor="middle" fill="#71717a" fontSize="8" fontFamily="Geist Mono, monospace">
+        <text x={cx} y={cy + 6} textAnchor="middle" fill="#34d399" fontSize="9" fontWeight="600" fontFamily="Geist Mono, monospace">
+          ₹{(total * 83).toLocaleString()}
+        </text>
+        <text x={cx} y={cy + 18} textAnchor="middle" fill="#71717a" fontSize="7" fontFamily="Geist Mono, monospace">
           TOTAL
         </text>
       </svg>
@@ -97,8 +100,8 @@ export default function BudgetDonut({ breakdown, visible }: BudgetDonutProps) {
           <div key={seg.key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, flexShrink: 0 }} />
             <span style={{ fontSize: '11px', color: '#a1a1aa', flex: 1 }}>{seg.label}</span>
-            <span style={{ fontFamily: 'Geist Mono, monospace', fontSize: '11px', color: '#f4f4f5', fontWeight: 600 }}>
-              ${seg.value.toLocaleString()}
+            <span style={{ fontFamily: 'Geist Mono, monospace', fontSize: '10px', color: '#f4f4f5', fontWeight: 600 }}>
+              ${seg.value.toLocaleString()} (₹{(seg.value * 83).toLocaleString()})
             </span>
             <span style={{ fontFamily: 'Geist Mono, monospace', fontSize: '10px', color: '#71717a' }}>
               {Math.round(seg.pct * 100)}%
