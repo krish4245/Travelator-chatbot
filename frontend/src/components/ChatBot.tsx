@@ -128,7 +128,7 @@ export default function ChatBot() {
               if (restaurants.length > 0) {
                 responseText += `\n🍽️ **Top Dining & Food Spots:**\n`;
                 restaurants.slice(0, 3).forEach((r: any) => {
-                  responseText += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.zomato_score || '4.5/5'}. Signature: *${r.signature_dish || 'Local Specialty'}*\n`;
+                  responseText += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.estimated_rating || r.rating + '/5'}. Signature: *${r.signature_dish || 'Local Specialty'}*\n`;
                 });
               }
             } else {
@@ -149,9 +149,9 @@ export default function ChatBot() {
               }
 
               if (restaurants.length > 0) {
-                responseText += `\n🍽️ **Zomato Featured Dining Spots:**\n`;
+                responseText += `\n🍽️ **Top Dining Spots:**\n`;
                 restaurants.slice(0, 3).forEach((r: any) => {
-                  responseText += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.zomato_score || r.rating}/5. Signature: *${r.signature_dish || 'Local Specialty'}* [For two: ${r.price_for_two || '$$'}]\n`;
+                  responseText += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.estimated_rating || r.rating + '/5'}. Signature: *${r.signature_dish || 'Local Specialty'}* [For two: ${r.price_for_two || '$$'}]\n`;
                 });
               }
 

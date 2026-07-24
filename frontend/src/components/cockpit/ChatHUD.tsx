@@ -101,7 +101,7 @@ export default function ChatHUD() {
             if (restaurants.length > 0) {
               detailMsg += `\n🍽️ **Dining Spots:**\n`;
               restaurants.slice(0, 2).forEach((r: any) => {
-                detailMsg += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.zomato_score || '4.5'}/5\n`;
+                detailMsg += `• **${r.name}** (${r.cuisine}) - ⭐ ${r.estimated_rating || r.rating + '/5'}\n`;
               });
             }
 
