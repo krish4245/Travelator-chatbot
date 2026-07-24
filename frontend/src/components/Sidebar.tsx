@@ -1,15 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Plus, MessageSquare, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, MessageSquare, Trash2, ChevronLeft, ChevronRight, Sparkles, AlertTriangle } from 'lucide-react';
 import { useStore } from '../store/useStore';
+import { gsap } from 'gsap';
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
+  const [threadToDelete, setThreadToDelete] = useState<string | null>(null);
   const { chatThreads, deleteThread, loadThread, startNewChat, activeThreadId, fetchChats } = useStore();
+  const modalRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchChats();
   }, [fetchChats]);
+
+  // GSAP animation for modal popup
+  useEffect(() => {
+    if (threadToDelete && modalRef.current && overlayRef.current) {
+      // Enter animation
+      gsap.fromTo(overlayRef.current, 
+        { opacity: 0 }, 
+        { opacity: 1, duration: 0.3, ease: 'power2.out' }
+      );
+      gsap.fromTo(modalRef.current,
+        { scale: 0.8, opacity: 0, y: 20 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: 'back.out(1.7)' }
+      );
+    }
+  }, [threadToDelete]);
+
+  const handleConfirmDelete = () => {
+    if (threadToDelete) {
+      // Exit animation before deleting
+      gsap.to(modalRef.current, { scale: 0.8, opacity: 0, y: 20, duration: 0.2, ease: 'power2.in' });
+      gsap.to(overlayRef.current, { opacity: 0, duration: 0.2, ease: 'power2.in', onComplete: () => {
+        deleteThread(threadToDelete);
+        setThreadToDelete(null);
+      }});
+    }
+  };
+
+  const handleCancelDelete = () => {
+    // Exit animation
+    gsap.to(modalRef.current, { scale: 0.8, opacity: 0, y: 20, duration: 0.2, ease: 'power2.in' });
+    gsap.to(overlayRef.current, { opacity: 0, duration: 0.2, ease: 'power2.in', onComplete: () => {
+      setThreadToDelete(null);
+    }});
+  };
 
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, height: '100vh', zIndex: 120, display: 'flex' }}>
@@ -74,52 +112,59 @@ export default function Sidebar() {
               Start asking questions to create your trip history!
             </div>
           ) : (
-            chatThreads.map((thread) => (
-              <div
-                key={thread.id}
-                onClick={() => loadThread(thread.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  background: activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                  border: `1px solid ${activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
-                  transition: 'all 0.2s ease',
-                  cursor: 'pointer'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, overflow: 'hidden' }}>
-                  <MessageSquare size={16} color={activeThreadId === thread.id ? "#00d4ff" : "#a1a1aa"} style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: '13px', color: activeThreadId === thread.id ? '#fff' : '#e4e4e7', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {thread.title}
-                  </span>
-                </div>
-
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteThread(thread.id);
-                  }}
+            <AnimatePresence>
+              {chatThreads.map((thread) => (
+                <motion.div
+                  key={thread.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20, height: 0, marginBottom: 0, padding: 0, overflow: 'hidden' }}
+                  transition={{ duration: 0.3, ease: 'easeInOut' }}
+                  onClick={() => loadThread(thread.id)}
                   style={{
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    borderRadius: '6px',
-                    padding: '5px',
-                    color: '#ef4444',
-                    cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    marginLeft: '8px'
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    background: activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                    border: `1px solid ${activeThreadId === thread.id ? 'rgba(0, 212, 255, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
+                    transition: 'all 0.2s ease',
+                    cursor: 'pointer',
+                    marginBottom: '4px'
                   }}
-                  title="Delete chat"
                 >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            ))
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, overflow: 'hidden' }}>
+                    <MessageSquare size={16} color={activeThreadId === thread.id ? "#00d4ff" : "#a1a1aa"} style={{ flexShrink: 0 }} />
+                    <span style={{ fontSize: '13px', color: activeThreadId === thread.id ? '#fff' : '#e4e4e7', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {thread.title}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setThreadToDelete(thread.id);
+                    }}
+                    style={{
+                      background: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      borderRadius: '6px',
+                      padding: '5px',
+                      color: '#ef4444',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginLeft: '8px'
+                    }}
+                    title="Delete chat"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           )}
         </div>
 
@@ -146,6 +191,107 @@ export default function Sidebar() {
       >
         {isOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
       </button>
+
+      {/* GSAP Confirmation Modal for Deletion */}
+      {threadToDelete && (
+        <div
+          ref={overlayRef}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            backdropFilter: 'blur(5px)',
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: 0,
+          }}
+          onClick={handleCancelDelete}
+        >
+          <div
+            ref={modalRef}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'linear-gradient(145deg, rgba(20, 20, 35, 0.95) 0%, rgba(10, 10, 20, 0.95) 100%)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              borderRadius: '16px',
+              padding: '24px',
+              width: '320px',
+              boxShadow: '0 15px 50px rgba(0,0,0,0.5), 0 0 20px rgba(239, 68, 68, 0.2)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '16px',
+              opacity: 0,
+            }}
+          >
+            <div style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '50%',
+              background: 'rgba(239, 68, 68, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <AlertTriangle size={24} color="#ef4444" />
+            </div>
+            
+            <div style={{ textAlign: 'center' }}>
+              <h3 style={{ color: '#fff', fontSize: '18px', fontWeight: 600, margin: '0 0 8px 0' }}>Delete Expedition?</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: 0, lineHeight: 1.5 }}>
+                Are you sure you want to delete this trip history? This action cannot be undone.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', width: '100%', marginTop: '8px' }}>
+              <button
+                onClick={handleCancelDelete}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  borderRadius: '10px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  color: '#fff',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  transition: 'background 0.2s'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'}
+                onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  borderRadius: '10px',
+                  background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                  border: 'none',
+                  color: '#fff',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 15px rgba(239, 68, 68, 0.3)',
+                  transition: 'opacity 0.2s'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.opacity = '0.9'}
+                onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
